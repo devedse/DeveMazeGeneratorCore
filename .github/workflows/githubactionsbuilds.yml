@@ -208,6 +208,35 @@ jobs:
         name: DeveMazeGeneratorCore.ConsoleApp.Windows
         path: BuildOutputConsole/*.exe
 
+  # Cross-compiled on the x64 runner. Native AOT for win-arm64 needs the MSVC ARM64 build tools
+  # (Microsoft.VisualStudio.Component.VC.Tools.ARM64), which are part of the windows-latest image.
+  build_windows_arm64_consoleapp:
+    needs: generate_version_number
+    runs-on: windows-latest
+    steps:
+    - uses: actions/checkout@v7
+    - name: Setup .NET Core
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 8.0.x
+    - name: Publish Untrimmed
+      run: dotnet publish DeveMazeGeneratorCore.ConsoleApp/DeveMazeGeneratorCore.ConsoleApp.csproj -c Release -r win-arm64 -o DeveMazeGeneratorCore.ConsoleApp/bin/Release/net8.0/win-arm64/publishuntrimmed/ /p:PublishSingleFile=true /p:SelfContained=true /p:Version=1.0.${{needs.generate_version_number.outputs.build_number}}
+    - name: Publish Trimmed
+      run: dotnet publish DeveMazeGeneratorCore.ConsoleApp/DeveMazeGeneratorCore.ConsoleApp.csproj -c Release -r win-arm64 -o DeveMazeGeneratorCore.ConsoleApp/bin/Release/net8.0/win-arm64/publishtrimmed/ /p:PublishSingleFile=true /p:SelfContained=true /p:PublishTrimmed=true /p:TrimMode=full /p:Version=1.0.${{needs.generate_version_number.outputs.build_number}}
+    - name: Publish Trimmed AOT
+      run: dotnet publish DeveMazeGeneratorCore.ConsoleApp/DeveMazeGeneratorCore.ConsoleApp.csproj -c Release -r win-arm64 -o DeveMazeGeneratorCore.ConsoleApp/bin/Release/net8.0/win-arm64/publishtrimmedaot/ /p:PublishTrimmed=true /p:TrimMode=full /p:PublishAot=true /p:Version=1.0.${{needs.generate_version_number.outputs.build_number}}
+    - name: Copy output
+      shell: bash
+      run: |
+        mkdir BuildOutputConsole
+        mv ./DeveMazeGeneratorCore.ConsoleApp/bin/Release/net8.0/win-arm64/publishuntrimmed/DeveMazeGenerator.ConsoleApp.exe ./BuildOutputConsole/DeveMazeGenerator.ConsoleApp.Untrimmed_win-arm64.exe
+        mv ./DeveMazeGeneratorCore.ConsoleApp/bin/Release/net8.0/win-arm64/publishtrimmed/DeveMazeGenerator.ConsoleApp.exe ./BuildOutputConsole/DeveMazeGenerator.ConsoleApp.Trimmed_win-arm64.exe
+        mv ./DeveMazeGeneratorCore.ConsoleApp/bin/Release/net8.0/win-arm64/publishtrimmedaot/DeveMazeGenerator.ConsoleApp.exe ./BuildOutputConsole/DeveMazeGenerator.ConsoleApp.TrimmedAot_win-arm64.exe
+    - uses: actions/upload-artifact@v7
+      with:
+        name: DeveMazeGeneratorCore.ConsoleApp.Windows_win-arm64
+        path: BuildOutputConsole/*.exe
+
 
   build_linux_with_sonarqube:
     needs: generate_version_number
@@ -407,6 +436,36 @@ jobs:
         name: DeveMazeGeneratorCore.MonoGame.DesktopGL_win-x64
         path: DeveMazeGeneratorCore.MonoGame.DesktopGL_win-x64.7z
 
+  # MonoGame.Library.SDL / MonoGame.Library.OpenAL ship win-arm64 natives since MonoGame 3.8.6.
+  # The solution is already built and tested by the x64 job, so this job only publishes.
+  build_windows_arm64_monogame_desktopgl:
+    needs: generate_version_number
+    runs-on: windows-latest
+    steps:
+    - uses: actions/checkout@v7
+    - name: Setup .NET Core
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: |
+          8.0.x
+          10.0.x
+    - name: Publish
+      run: dotnet publish ./DeveMazeGeneratorCore.MonoGame.DesktopGL/DeveMazeGeneratorCore.MonoGame.DesktopGL.csproj -r win-arm64 -c Release /p:PublishSingleFile=true /p:SelfContained=true /p:IncludeNativeLibrariesForSelfExtract=true /p:PublishTrimmed=false /p:Version=1.0.${{needs.generate_version_number.outputs.build_number}}
+    - name: Copy files that are missing for some reason
+      run: |
+        ls -R DeveMazeGeneratorCore.MonoGame.DesktopGL/bin/Release/net10.0/win-arm64
+        cp DeveMazeGeneratorCore.MonoGame.DesktopGL/bin/Release/net10.0/win-arm64/SDL2.dll DeveMazeGeneratorCore.MonoGame.DesktopGL/bin/Release/net10.0/win-arm64/publish/
+        cp -R DeveMazeGeneratorCore.MonoGame.DesktopGL/bin/Release/net10.0/win-arm64/Content/. DeveMazeGeneratorCore.MonoGame.DesktopGL/bin/Release/net10.0/win-arm64/publish/Content/
+        ls -R DeveMazeGeneratorCore.MonoGame.DesktopGL/bin/Release/net10.0/win-arm64/publish
+      shell: bash
+    - name: 7zip output
+      run: |
+        7z a -t7z -m0=LZMA2 -mmt=on -mx9 -md=1536m -mfb=273 -ms=on -mqs=on -sccUTF-8 "DeveMazeGeneratorCore.MonoGame.DesktopGL_win-arm64.7z" "./DeveMazeGeneratorCore.MonoGame.DesktopGL/bin/Release/net10.0/win-arm64/publish/*" '-x!*.pdb'
+    - uses: actions/upload-artifact@v7
+      with:
+        name: DeveMazeGeneratorCore.MonoGame.DesktopGL_win-arm64
+        path: DeveMazeGeneratorCore.MonoGame.DesktopGL_win-arm64.7z
+
   build_windows_monogame_windowsdx:
     needs: generate_version_number
     runs-on: windows-latest
@@ -439,6 +498,35 @@ jobs:
       with:
         name: DeveMazeGeneratorCore.MonoGame.WindowsDX_win-x64
         path: DeveMazeGeneratorCore.MonoGame.WindowsDX_win-x64.7z
+
+  # WindowsDX only uses managed SharpDX on top of the DirectX DLLs that ship with Windows, so it can target win-arm64.
+  # The solution is already built and tested by the x64 job, so this job only publishes.
+  build_windows_arm64_monogame_windowsdx:
+    needs: generate_version_number
+    runs-on: windows-latest
+    steps:
+    - uses: actions/checkout@v7
+    - name: Setup .NET Core
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: |
+          8.0.x
+          10.0.x
+    - name: Publish
+      run: dotnet publish ./DeveMazeGeneratorCore.MonoGame.WindowsDX/DeveMazeGeneratorCore.MonoGame.WindowsDX.csproj -r win-arm64 -c Release /p:PublishSingleFile=true /p:SelfContained=true /p:IncludeNativeLibrariesForSelfExtract=true /p:PublishTrimmed=false /p:Version=1.0.${{needs.generate_version_number.outputs.build_number}}
+    - name: Copy files that are missing for some reason
+      run: |
+        ls -R DeveMazeGeneratorCore.MonoGame.WindowsDX/bin/Release/net10.0-windows/win-arm64
+        cp -R DeveMazeGeneratorCore.MonoGame.WindowsDX/bin/Release/net10.0-windows/win-arm64/Content/. DeveMazeGeneratorCore.MonoGame.WindowsDX/bin/Release/net10.0-windows/win-arm64/publish/Content/
+        ls -R DeveMazeGeneratorCore.MonoGame.WindowsDX/bin/Release/net10.0-windows/win-arm64/publish
+      shell: bash
+    - name: 7zip output
+      run: |
+        7z a -t7z -m0=LZMA2 -mmt=on -mx9 -md=1536m -mfb=273 -ms=on -mqs=on -sccUTF-8 "DeveMazeGeneratorCore.MonoGame.WindowsDX_win-arm64.7z" "./DeveMazeGeneratorCore.MonoGame.WindowsDX/bin/Release/net10.0-windows/win-arm64/publish/*" '-x!*.pdb'
+    - uses: actions/upload-artifact@v7
+      with:
+        name: DeveMazeGeneratorCore.MonoGame.WindowsDX_win-arm64
+        path: DeveMazeGeneratorCore.MonoGame.WindowsDX_win-arm64.7z
 
 
   build_windows_Android:
@@ -522,6 +610,7 @@ jobs:
       generate_version_number,
       build_linux_consoleapp,
       build_windows_consoleapp,
+      build_windows_arm64_consoleapp,
       build_linux_with_sonarqube,
       build_linux,
       build_docker,
@@ -529,7 +618,9 @@ jobs:
       build_linux_monogame_desktopgl,
       build_windows_monogame_desktopgl_onlinux,
       build_windows_monogame_desktopgl,
+      build_windows_arm64_monogame_desktopgl,
       build_windows_monogame_windowsdx,
+      build_windows_arm64_monogame_windowsdx,
       build_windows_Android,
       build_windows_AndroidForFireStick]
     runs-on: ubuntu-latest
@@ -561,12 +652,17 @@ jobs:
           ./artifacts/DeveMazeGeneratorCore.MonoGame.DesktopGL_linux-x64/DeveMazeGeneratorCore.MonoGame.DesktopGL_linux-x64.tar.gz
           ./artifacts/DeveMazeGeneratorCore.MonoGame.DesktopGL_win-x64_onlinux/DeveMazeGeneratorCore.MonoGame.DesktopGL_win-x64_onlinux.7z
           ./artifacts/DeveMazeGeneratorCore.MonoGame.DesktopGL_win-x64/DeveMazeGeneratorCore.MonoGame.DesktopGL_win-x64.7z
+          ./artifacts/DeveMazeGeneratorCore.MonoGame.DesktopGL_win-arm64/DeveMazeGeneratorCore.MonoGame.DesktopGL_win-arm64.7z
           ./artifacts/DeveMazeGeneratorCore.MonoGame.WindowsDX_win-x64/DeveMazeGeneratorCore.MonoGame.WindowsDX_win-x64.7z
+          ./artifacts/DeveMazeGeneratorCore.MonoGame.WindowsDX_win-arm64/DeveMazeGeneratorCore.MonoGame.WindowsDX_win-arm64.7z
           ./artifacts/DeveMazeGeneratorCore.MonoGame.Android_aab/devemazegeneratorcoremonogame_android.devemazegeneratorcoremonogame_android-Signed.aab
           ./artifacts/DeveMazeGeneratorCore.MonoGame.Android_apk/devemazegeneratorcoremonogame_android.devemazegeneratorcoremonogame_android-Signed.apk
           ./artifacts/DeveMazeGeneratorCore.ConsoleApp.Windows/DeveMazeGenerator.ConsoleApp.Untrimmed.exe
           ./artifacts/DeveMazeGeneratorCore.ConsoleApp.Windows/DeveMazeGenerator.ConsoleApp.Trimmed.exe
           ./artifacts/DeveMazeGeneratorCore.ConsoleApp.Windows/DeveMazeGenerator.ConsoleApp.TrimmedAot.exe
+          ./artifacts/DeveMazeGeneratorCore.ConsoleApp.Windows_win-arm64/DeveMazeGenerator.ConsoleApp.Untrimmed_win-arm64.exe
+          ./artifacts/DeveMazeGeneratorCore.ConsoleApp.Windows_win-arm64/DeveMazeGenerator.ConsoleApp.Trimmed_win-arm64.exe
+          ./artifacts/DeveMazeGeneratorCore.ConsoleApp.Windows_win-arm64/DeveMazeGenerator.ConsoleApp.TrimmedAot_win-arm64.exe
           ./artifacts/DeveMazeGeneratorCore.ConsoleApp.Linux/DeveMazeGenerator.ConsoleApp.Untrimmed
           ./artifacts/DeveMazeGeneratorCore.ConsoleApp.Linux/DeveMazeGenerator.ConsoleApp.Trimmed
           ./artifacts/DeveMazeGeneratorCore.ConsoleApp.Linux/DeveMazeGenerator.ConsoleApp.TrimmedAot
