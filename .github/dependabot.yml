@@ -28,6 +28,16 @@ updates:
       interval: "daily"
       time: "01:00"
       timezone: "Europe/Amsterdam"
+    ignore:
+      # These SixLabors versions add a build-time license key check (Release builds fail without
+      # a Six Labors license key). Stay on the last versions without it:
+      # ImageSharp 3.1.12, ImageSharp.Drawing 2.1.7, Fonts 2.1.3.
+      - dependency-name: "SixLabors.ImageSharp"
+        versions: [">= 3.2.0"]
+      - dependency-name: "SixLabors.ImageSharp.Drawing"
+        versions: [">= 2.2.0"]
+      - dependency-name: "SixLabors.Fonts"
+        versions: [">= 2.2.0"]
       
   # Maintain dependencies for GitHub Actions
   - package-ecosystem: "github-actions"
