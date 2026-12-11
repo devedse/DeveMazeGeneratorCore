@@ -672,9 +672,16 @@ jobs:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
 
+  # Publishes with nuget.org Trusted Publishing: the job's GitHub OIDC token is exchanged for a
+  # short-lived (1 hour) API key, so no long-lived NuGet API key secret is needed.
+  # Requires the trusted publishing policy on nuget.org (owner Devedse, repo devedse/DeveMazeGeneratorCore,
+  # workflow file githubactionsbuilds.yml).
   release_nuget:
     needs: [generate_version_number, release_github]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # lets the job request the GitHub OIDC token for NuGet/login
     if: github.ref == 'refs/heads/master'
     steps:
     - name: Download all artifacts
@@ -682,8 +689,13 @@ jobs:
       with:
         name: DeveMazeGeneratorCoreNuGet
         path: ./artifacts/DeveMazeGeneratorCoreNuGet/
+    - name: NuGet login (OIDC to temporary API key)
+      uses: NuGet/login@v1
+      id: nugetlogin
+      with:
+        user: Devedse # nuget.org profile name, not the e-mail address
     - name: Push NuGet
-      run: dotnet nuget push ./artifacts/DeveMazeGeneratorCoreNuGet/DeveMazeGeneratorCore.1.0.${{needs.generate_version_number.outputs.build_number}}.nupkg -k ${{ secrets.NUGETTOKEN }} -s https://api.nuget.org/v3/index.json
+      run: dotnet nuget push ./artifacts/DeveMazeGeneratorCoreNuGet/DeveMazeGeneratorCore.1.0.${{needs.generate_version_number.outputs.build_number}}.nupkg --api-key ${{ steps.nugetlogin.outputs.NUGET_API_KEY }} -s https://api.nuget.org/v3/index.json
 
   codeqlanalyze:
     runs-on: windows-latest
