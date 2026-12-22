@@ -4,7 +4,7 @@ using DeveMazeGeneratorCore.Generators.SpeedOptimization;
 using DeveMazeGeneratorCore.InnerMaps;
 using DeveMazeGeneratorCore.Mazes;
 using DeveMazeGeneratorCore.Structures;
-using System.Collections.Generic;
+using System;
 using System.Runtime.CompilerServices;
 
 namespace DeveMazeGeneratorCore.Generators
@@ -72,20 +72,22 @@ namespace DeveMazeGeneratorCore.Generators
             int width = map.Width - 1;
             int height = map.Height - 1;
 
-            var stackje = new Stack<MazePoint>();
-            stackje.Push(new MazePoint(1, 1));
+            //Only contains cells that had another direction left when we moved on, since going back to any other cell is pointless
+            var stackje = new MazePoint[256];
+            int stackCount = 0;
+
+            int x = 1;
+            int y = 1;
             map[1, 1] = true;
 
             pixelChangedCallback.Invoke(1, 1, currentStep, totSteps);
 
-            while (stackje.Count != 0)
+            while (true)
             {
-                MazePoint cur = stackje.Peek();
-
-                bool validLeft = cur.X - 2 > 0 && !map[cur.X - 2, cur.Y];
-                bool validRight = cur.X + 2 < width && !map[cur.X + 2, cur.Y];
-                bool validUp = cur.Y - 2 > 0 && !map[cur.X, cur.Y - 2];
-                bool validDown = cur.Y + 2 < height && !map[cur.X, cur.Y + 2];
+                bool validLeft = x - 2 > 0 && !map[x - 2, y];
+                bool validRight = x + 2 < width && !map[x + 2, y];
+                bool validUp = y - 2 > 0 && !map[x, y - 2];
+                bool validDown = y + 2 < height && !map[x, y + 2];
 
                 int validLeftByte = Unsafe.As<bool, byte>(ref validLeft);
                 int validRightByte = Unsafe.As<bool, byte>(ref validRight);
@@ -96,41 +98,56 @@ namespace DeveMazeGeneratorCore.Generators
 
                 if (targetCount == 0)
                 {
-                    stackje.Pop();
+                    if (stackCount == 0)
+                    {
+                        break;
+                    }
+
+                    stackCount--;
+                    MazePoint previous = stackje[stackCount];
+                    x = previous.X;
+                    y = previous.Y;
                 }
                 else
                 {
                     currentStep++;
+
+                    //Always write the cell, but only keep it when there's another direction left. This saves an unpredictable branch
+                    if (stackCount == stackje.Length)
+                    {
+                        Array.Resize(ref stackje, stackje.Length * 2);
+                    }
+                    stackje[stackCount] = new MazePoint(x, y);
+                    stackCount += targetCount > 1 ? 1 : 0;
+
                     var chosenDirection = random.Next(targetCount);
                     int countertje = 0;
 
                     bool actuallyGoingLeft = validLeft & chosenDirection == countertje;
-                    byte actuallyGoingLeftByte = Unsafe.As<bool, byte>(ref actuallyGoingLeft);
                     countertje += validLeftByte;
 
                     bool actuallyGoingRight = validRight & chosenDirection == countertje;
-                    byte actuallyGoingRightByte = Unsafe.As<bool, byte>(ref actuallyGoingRight);
                     countertje += validRightByte;
 
                     bool actuallyGoingUp = validUp & chosenDirection == countertje;
-                    byte actuallyGoingUpByte = Unsafe.As<bool, byte>(ref actuallyGoingUp);
                     countertje += validUpByte;
 
                     bool actuallyGoingDown = validDown & chosenDirection == countertje;
-                    byte actuallyGoingDownByte = Unsafe.As<bool, byte>(ref actuallyGoingDown);
-                    
-                    var nextXInBetween = cur.X - actuallyGoingLeftByte + actuallyGoingRightByte;
-                    var nextYInBetween = cur.Y - actuallyGoingUpByte + actuallyGoingDownByte;
 
-                    var nextX = nextXInBetween - actuallyGoingLeftByte + actuallyGoingRightByte;
-                    var nextY = nextYInBetween - actuallyGoingUpByte + actuallyGoingDownByte;
-                    
-                    stackje.Push(new MazePoint(nextX, nextY));
-                    map[nextXInBetween, nextYInBetween] = true;
-                    map[nextX, nextY] = true;
+                    int stepX = Unsafe.As<bool, byte>(ref actuallyGoingRight) - Unsafe.As<bool, byte>(ref actuallyGoingLeft);
+                    int stepY = Unsafe.As<bool, byte>(ref actuallyGoingDown) - Unsafe.As<bool, byte>(ref actuallyGoingUp);
 
-                    pixelChangedCallback.Invoke(nextXInBetween, nextYInBetween, currentStep, totSteps);
-                    pixelChangedCallback.Invoke(nextX, nextY, currentStep, totSteps);
+                    var xInBetween = x + stepX;
+                    var yInBetween = y + stepY;
+
+                    x = xInBetween + stepX;
+                    y = yInBetween + stepY;
+
+                    map[xInBetween, yInBetween] = true;
+                    map[x, y] = true;
+
+                    pixelChangedCallback.Invoke(xInBetween, yInBetween, currentStep, totSteps);
+                    pixelChangedCallback.Invoke(x, y, currentStep, totSteps);
                 }
             }
 
