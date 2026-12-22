@@ -213,11 +213,14 @@ namespace DeveMazeGeneratorCore.ConsoleApp
 
             var wTotal = Stopwatch.StartNew();
 
-            int seed = 1337;
+            int nextSeed = 1337;
             int totalMazesCompleted = 0;
 
             Parallel.For(0, int.MaxValue, new ParallelOptions() { }, (i) =>
             {
+                //Taken before generating, otherwise the threads generate the same mazes
+                int seed = Interlocked.Increment(ref nextSeed) - 1;
+
                 var w = Stopwatch.StartNew();
 
                 var innerMapFactory = new InnerMapFactory<BitArreintjeFastInnerMap>();
@@ -234,7 +237,6 @@ namespace DeveMazeGeneratorCore.ConsoleApp
                 var strToPrint2 = $"Mazes Generated: {mazesGeneratedHere} Generation time: {w.Elapsed} Total Generation Time: {elapsedHere} Average Duration: {TimeSpan.FromSeconds(elapsedHere.TotalSeconds / mazesGeneratedHere)} Mps: {Math.Round(mazesGeneratedHere / elapsedHere.TotalSeconds, 3)}";
 
                 Console.WriteLine(strToPrint2);
-                Interlocked.Increment(ref seed);
 
                 //using (var fs = new FileStream($"GeneratedMazeNoPath{alg.GetType().Name}.png", FileMode.Create))
                 //{
