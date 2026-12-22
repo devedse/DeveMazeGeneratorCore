@@ -1,4 +1,5 @@
 ﻿using DeveMazeGeneratorCore.Factories;
+using DeveMazeGeneratorCore.Generators.Helpers;
 using DeveMazeGeneratorCore.Generators.SpeedOptimization;
 using DeveMazeGeneratorCore.Helpers;
 using DeveMazeGeneratorCore.InnerMaps;
@@ -14,8 +15,9 @@ namespace DeveMazeGeneratorCore.Generators
         private const int tilesCached = 20;
         private const int tileSize = 64;
 
-        public Maze GoGenerate<M, TAction>(int width, int height, int seed, IInnerMapFactory<M> mapFactory, IRandomFactory randomFactory, TAction pixelChangedCallback)
+        public Maze GoGenerate<M, TRandom, TAction>(int width, int height, int seed, IInnerMapFactory<M> mapFactory, IRandomFactory<TRandom> randomFactory, TAction pixelChangedCallback)
            where M : InnerMap
+           where TRandom : struct, IRandom
            where TAction : struct, IProgressAction
         {
             Func<int, int, int, int, M> generateAction = (x, y, widthPart, heightPart) => GenerateMapPart(x, y, width, height, widthPart, heightPart, mapFactory, randomFactory, seed);
@@ -26,7 +28,7 @@ namespace DeveMazeGeneratorCore.Generators
             return new Maze(new ForwardingInnerMap(width, height, (x, y) => totalMap.GetMapPoint(x, y, t => t)));
         }
 
-        private M GenerateMapPart<M>(int xStart, int yStart, int width, int height, int widthPart, int heightPart, IInnerMapFactory<M> mapFactory, IRandomFactory randomFactory, int seed) where M : InnerMap
+        private M GenerateMapPart<M, TRandom>(int xStart, int yStart, int width, int height, int widthPart, int heightPart, IInnerMapFactory<M> mapFactory, IRandomFactory<TRandom> randomFactory, int seed) where M : InnerMap where TRandom : struct, IRandom
         {
             var random = randomFactory.Create(seed);
 

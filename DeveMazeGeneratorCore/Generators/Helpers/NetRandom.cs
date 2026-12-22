@@ -2,7 +2,11 @@
 
 namespace DeveMazeGeneratorCore.Generators.Helpers
 {
-    public class NetRandom : IRandom
+    /// <summary>
+    /// Gives the same numbers as System.Random with a seed.
+    /// This is a struct, so pass it with ref and don't store it in a readonly field. Don't use default either.
+    /// </summary>
+    public struct NetRandom : IRandom
     {
         //
         // Private Constants 
@@ -82,7 +86,7 @@ namespace DeveMazeGeneratorCore.Generators.Helpers
         **Arguments: None
         **Exceptions: None
         ==============================================================================*/
-        protected double Sample()
+        private double Sample()
         {
             //Including this division at the end gives us significantly improved
             //random number distribution.
@@ -210,36 +214,6 @@ namespace DeveMazeGeneratorCore.Generators.Helpers
             for (int i = 0; i < buffer.Length; i++)
             {
                 buffer[i] = (byte)(InternalSample() % (byte.MaxValue + 1));
-            }
-        }
-
-        public void Accept<TOperation>(ref TOperation operation) where TOperation : struct, IRandomOperation
-        {
-            if (GetType() == typeof(NetRandom))
-            {
-                operation.Execute(new View(this));
-            }
-            else
-            {
-                //A subclass can have its own Next, which has to be respected
-                operation.Execute(new InterfaceRandomView(this));
-            }
-        }
-
-        private readonly struct View : IRandomView
-        {
-            private readonly NetRandom _random;
-
-            public View(NetRandom random)
-            {
-                _random = random;
-            }
-
-            //Direct call instead of an interface call, the state stays in the NetRandom itself
-            public int Next(int maxValue) => _random.Next(maxValue);
-
-            public void Finish()
-            {
             }
         }
     }

@@ -54,8 +54,11 @@ namespace DeveMazeGeneratorCore.Generators.Helpers
     ///  sequence of random numbers many times. An alternative might be to cache random numbers in an array, but that 
     ///  approach is limited by memory capacity and the fact that you may also want a large number of different sequences 
     ///  cached. Each sequence can be represented by a single seed value (int) when using FastRandom.
+    ///
+    ///  5) This is a struct, so that generic code gets its own compiled version for it. Pass it with ref and don't store it in a
+    ///  readonly field, since a copy doesn't change the original. Don't use default, that only gives zeroes.
     /// </summary>
-    public class XorShiftRandom : IRandom
+    public struct XorShiftRandom : IRandom
     {
         #region Static Fields
         /// <summary>
@@ -64,7 +67,8 @@ namespace DeveMazeGeneratorCore.Generators.Helpers
         /// tick count and thus obtain the same seed, that approach can result in extreme biases occuring 
         /// in some cases depending on how the RNG is used.
         /// </summary>
-        static readonly XorShiftRandom __seedRng = new XorShiftRandom(Environment.TickCount);
+        //Not readonly, otherwise NextInt would be called on a copy and always give the same seed
+        static XorShiftRandom __seedRng = new XorShiftRandom(Environment.TickCount);
         #endregion
 
         #region Instance Fields
@@ -165,20 +169,33 @@ namespace DeveMazeGeneratorCore.Generators.Helpers
         /// <summary>
         /// Generates a random int over the range 0 to upperBound-1, and not including upperBound.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int Next(int upperBound)
         {
             if (upperBound < 0)
             {
-                throw new ArgumentOutOfRangeException("upperBound", upperBound, "upperBound must be >=0");
+                ThrowUpperBoundTooLow(upperBound);
             }
 
             uint t = _x ^ _x << 11;
             _x = _y; _y = _z; _z = _w;
 
-            // ENHANCEMENT: Can we do this without converting to a double and back again?
-            // The explicit int cast before the first multiplication gives better performance.
-            // See comments in NextDouble.
-            return (int)(REAL_UNIT_UINT * (_w = _w ^ _w >> 19 ^ t ^ t >> 8) * upperBound);
+            _w = _w ^ _w >> 19 ^ t ^ t >> 8;
+
+            if (upperBound > MaxExactUpperBound)
+            {
+                return (int)(REAL_UNIT_UINT * _w * upperBound);
+            }
+            // Same result as the calculation above, but without converting to a double and back again.
+            return (int)((ulong)_w * (uint)upperBound >> 32);
+        }
+
+        // Up to here a 32 bit value times upperBound fits in a double without rounding, so both calculations in Next(int) give exactly the same result.
+        const int MaxExactUpperBound = 1 << 21;
+
+        static void ThrowUpperBoundTooLow(int upperBound)
+        {
+            throw new ArgumentOutOfRangeException("upperBound", upperBound, "upperBound must be >=0");
         }
 
         /// <summary>
@@ -268,78 +285,6 @@ namespace DeveMazeGeneratorCore.Generators.Helpers
             }
             _x = x; _y = y; _z = z; _w = w;
         }
-
-        #endregion
-
-        #region Public Methods [Struct view]
-
-        /// <summary>
-        /// Runs an operation with the state of this random in a struct, so it can stay in CPU registers.
-        /// </summary>
-        public void Accept<TOperation>(ref TOperation operation) where TOperation : struct, IRandomOperation
-        {
-            if (GetType() == typeof(XorShiftRandom))
-            {
-                operation.Execute(new View(this));
-            }
-            else
-            {
-                //A subclass can have its own Next, which has to be respected
-                operation.Execute(new InterfaceRandomView(this));
-            }
-        }
-
-        private struct View : IRandomView
-        {
-            private readonly XorShiftRandom _source;
-            private State _state;
-
-            public View(XorShiftRandom source)
-            {
-                _source = source;
-                _state = new State() { X = source._x, Y = source._y, Z = source._z, W = source._w };
-            }
-
-            [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            public int Next(int maxValue)
-            {
-                if (maxValue < 0)
-                {
-                    ThrowUpperBoundTooLow(maxValue);
-                }
-
-                uint t = _state.X ^ _state.X << 11;
-                _state.X = _state.Y; _state.Y = _state.Z; _state.Z = _state.W;
-                _state.W = _state.W ^ _state.W >> 19 ^ t ^ t >> 8;
-
-                if (maxValue > MaxExactUpperBound)
-                {
-                    return (int)(REAL_UNIT_UINT * _state.W * maxValue);
-                }
-                return (int)((ulong)_state.W * (uint)maxValue >> 32);
-            }
-
-            public void Finish()
-            {
-                _source._x = _state.X;
-                _source._y = _state.Y;
-                _source._z = _state.Z;
-                _source._w = _state.W;
-            }
-
-            private struct State
-            {
-                public uint X, Y, Z, W;
-            }
-        }
-
-        private static void ThrowUpperBoundTooLow(int upperBound)
-        {
-            throw new ArgumentOutOfRangeException("upperBound", upperBound, "upperBound must be >=0");
-        }
-
-        // Up to here a 32 bit value times upperBound fits in a double without rounding, so the integer version in View gives exactly the same result as Next(int).
-        private const int MaxExactUpperBound = 1 << 21;
 
         #endregion
 

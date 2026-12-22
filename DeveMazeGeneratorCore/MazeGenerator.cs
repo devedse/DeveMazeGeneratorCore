@@ -20,7 +20,7 @@ namespace DeveMazeGeneratorCore
         public static Maze Generate<AlgorithmType, InnerMapType, RandomType>(int width, int height, Action<int, int, long, long> pixelChangedCallback)
             where AlgorithmType : IAlgorithm<Maze>, new()
             where InnerMapType : InnerMap
-            where RandomType : IRandom
+            where RandomType : struct, IRandom
         {
             return Generate<AlgorithmType, InnerMapType, RandomType>(width, height, Environment.TickCount, pixelChangedCallback);
         }
@@ -36,7 +36,7 @@ namespace DeveMazeGeneratorCore
         public static Maze Generate<AlgorithmType, InnerMapType, RandomType>(int width, int height, int seed, Action<int, int, long, long> pixelChangedCallback)
             where AlgorithmType : IAlgorithm<Maze>, new()
             where InnerMapType : InnerMap
-            where RandomType : IRandom
+            where RandomType : struct, IRandom
         {
             var innerMapFactory = new InnerMapFactory<InnerMapType>();
             var randomFactory = new RandomFactory<RandomType>();

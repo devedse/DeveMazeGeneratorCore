@@ -59,17 +59,18 @@ namespace DeveMazeGeneratorCore.Generators
              0,  0, -1,  1, // L R U D
         };
 
-        public Maze GoGenerate<M, TAction>(int width, int height, int seed, IInnerMapFactory<M> mapFactory, IRandomFactory randomFactory, TAction pixelChangedCallback)
+        public Maze GoGenerate<M, TRandom, TAction>(int width, int height, int seed, IInnerMapFactory<M> mapFactory, IRandomFactory<TRandom> randomFactory, TAction pixelChangedCallback)
             where M : InnerMap
+            where TRandom : struct, IRandom
             where TAction : struct, IProgressAction
         {
             var innerMap = mapFactory.Create(width, height);
             var random = randomFactory.Create(seed);
 
-            return GoGenerateInternal(innerMap, random, pixelChangedCallback);
+            return GoGenerateInternal(innerMap, ref random, pixelChangedCallback);
         }
 
-        private Maze GoGenerateInternal<M, TAction>(M map, IRandom random, TAction pixelChangedCallback) where M : InnerMap where TAction : struct, IProgressAction
+        private Maze GoGenerateInternal<M, TRandom, TAction>(M map, ref TRandom random, TAction pixelChangedCallback) where M : InnerMap where TRandom : struct, IRandom where TAction : struct, IProgressAction
         {
             long totSteps = (map.Width - 1L) / 2L * ((map.Height - 1L) / 2L);
             long currentStep = 1;

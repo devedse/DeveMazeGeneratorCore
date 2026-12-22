@@ -35,15 +35,6 @@
         /// <param name="buffer">The buffer to fill</param>
         void NextBytes(byte[] buffer);
 
-        /// <summary>
-        /// Runs an operation that uses this random. This is one interface call for the whole operation instead of one for every number.
-        /// Implementing this is optional: a random that doesn't still works, but goes through Next for every number.
-        /// </summary>
-        void Accept<TOperation>(ref TOperation operation) where TOperation : struct, IRandomOperation
-        {
-            operation.Execute(new InterfaceRandomView(this));
-        }
-
         ///// <summary>
         ///// Reinitialises the random generator with a new seed
         ///// </summary>

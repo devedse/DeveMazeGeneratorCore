@@ -12,7 +12,7 @@ namespace DeveMazeGeneratorCore.ExtensionMethods
         /// <typeparam name="T"></typeparam>
         /// <param name="sequence"></param>
         /// <returns></returns>
-        public static List<T> RandomPermutation<T>(this List<T> sequence, IRandom random)
+        public static List<T> RandomPermutation<T, TRandom>(this List<T> sequence, ref TRandom random) where TRandom : struct, IRandom
         {
             T[] retArray = sequence.ToArray();
 

@@ -11,27 +11,29 @@ namespace DeveMazeGeneratorCore.Generators
 {
     public class AlgorithmBacktrack2Deluxe2_AsByte : IAlgorithm<Maze>
     {
-        public Maze GoGenerate<M, TAction>(int width, int height, int seed, IInnerMapFactory<M> mapFactory, IRandomFactory randomFactory, TAction pixelChangedCallback)
+        public Maze GoGenerate<M, TRandom, TAction>(int width, int height, int seed, IInnerMapFactory<M> mapFactory, IRandomFactory<TRandom> randomFactory, TAction pixelChangedCallback)
             where M : InnerMap
+            where TRandom : struct, IRandom
             where TAction : struct, IProgressAction
         {
             var innerMap = mapFactory.Create(width, height);
             var random = randomFactory.Create(seed);
 
             //M is a class, so generic code that uses it is shared between all map types and has to do a virtual call for every cell.
-            //Structs do get their own version. So the map and the random both pass a struct to the code below, which is then compiled for exactly that combination.
-            var operation = new MapOperation<TAction>(random, pixelChangedCallback);
+            //Structs do get their own version. So the map passes a struct to the code below, which is then compiled for exactly that map.
+            var operation = new MapOperation<TRandom, TAction>(random, pixelChangedCallback);
             innerMap.Accept(ref operation);
 
             return new Maze(innerMap);
         }
 
-        private readonly struct MapOperation<TAction> : IInnerMapOperation where TAction : struct, IProgressAction
+        private struct MapOperation<TRandom, TAction> : IInnerMapOperation where TRandom : struct, IRandom where TAction : struct, IProgressAction
         {
-            private readonly IRandom _random;
+            //Not readonly, otherwise every call would use a copy of the random and give the same number
+            private TRandom _random;
             private readonly TAction _pixelChangedCallback;
 
-            public MapOperation(IRandom random, TAction pixelChangedCallback)
+            public MapOperation(TRandom random, TAction pixelChangedCallback)
             {
                 _random = random;
                 _pixelChangedCallback = pixelChangedCallback;
@@ -39,31 +41,13 @@ namespace DeveMazeGeneratorCore.Generators
 
             public void Execute<TMap>(TMap map) where TMap : struct, IInnerMapView
             {
-                var operation = new RandomOperation<TMap, TAction>(map, _pixelChangedCallback);
-                _random.Accept(ref operation);
+                GoGenerateInternal(map, ref _random, _pixelChangedCallback);
             }
         }
 
-        private readonly struct RandomOperation<TMap, TAction> : IRandomOperation where TMap : struct, IInnerMapView where TAction : struct, IProgressAction
-        {
-            private readonly TMap _map;
-            private readonly TAction _pixelChangedCallback;
-
-            public RandomOperation(TMap map, TAction pixelChangedCallback)
-            {
-                _map = map;
-                _pixelChangedCallback = pixelChangedCallback;
-            }
-
-            public void Execute<TRandom>(TRandom random) where TRandom : struct, IRandomView
-            {
-                GoGenerateInternal(_map, random, _pixelChangedCallback);
-            }
-        }
-
-        private static void GoGenerateInternal<TMap, TRandom, TAction>(TMap map, TRandom random, TAction pixelChangedCallback)
+        private static void GoGenerateInternal<TMap, TRandom, TAction>(TMap map, ref TRandom random, TAction pixelChangedCallback)
             where TMap : struct, IInnerMapView
-            where TRandom : struct, IRandomView
+            where TRandom : struct, IRandom
             where TAction : struct, IProgressAction
         {
             long totSteps = (map.Width - 1L) / 2L * ((map.Height - 1L) / 2L);
@@ -150,8 +134,6 @@ namespace DeveMazeGeneratorCore.Generators
                     pixelChangedCallback.Invoke(x, y, currentStep, totSteps);
                 }
             }
-
-            random.Finish();
         }
     }
 }

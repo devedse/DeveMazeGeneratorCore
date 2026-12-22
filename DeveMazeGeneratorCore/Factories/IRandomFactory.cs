@@ -2,8 +2,8 @@
 
 namespace DeveMazeGeneratorCore.Factories
 {
-    public interface IRandomFactory
+    public interface IRandomFactory<TRandom> where TRandom : struct, IRandom
     {
-        IRandom Create(int seed);
+        TRandom Create(int seed);
     }
 }
