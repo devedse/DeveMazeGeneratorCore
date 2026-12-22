@@ -85,5 +85,44 @@ namespace DeveMazeGeneratorCore.InnerMaps
                 _innerData[chunkNumber][positionInChunk] = value;
             }
         }
+
+        public override void Accept<TOperation>(ref TOperation operation)
+        {
+            if (GetType() == typeof(BitArreintjeFastChunkedInnerMap))
+            {
+                operation.Execute(new View(_innerData, _chunksPerRow, Width, Height));
+            }
+            else
+            {
+                //A subclass can have its own indexer, which has to be respected
+                base.Accept(ref operation);
+            }
+        }
+
+        private readonly struct View : IInnerMapView
+        {
+            private readonly BitArreintjeFastInnerMapArray[] _innerData;
+            private readonly int _chunksPerRow;
+
+            public int Width { get; }
+            public int Height { get; }
+
+            public View(BitArreintjeFastInnerMapArray[] innerData, int chunksPerRow, int width, int height)
+            {
+                _innerData = innerData;
+                _chunksPerRow = chunksPerRow;
+                Width = width;
+                Height = height;
+            }
+
+            public bool this[int x, int y]
+            {
+                //Same as the indexer above, the shifts and masks are for a ChunkSize of 8
+                [MethodImpl(MethodImplOptions.AggressiveInlining)]
+                get => _innerData[(y >> 3) * _chunksPerRow + (x >> 3)][(y & 7) << 3 | x & 7];
+                [MethodImpl(MethodImplOptions.AggressiveInlining)]
+                set => _innerData[(y >> 3) * _chunksPerRow + (x >> 3)][(y & 7) << 3 | x & 7] = value;
+            }
+        }
     }
 }

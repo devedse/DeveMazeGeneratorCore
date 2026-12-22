@@ -24,6 +24,7 @@
  * THE SOFTWARE.
  */
 using System;
+using System.Runtime.CompilerServices;
 
 namespace DeveMazeGeneratorCore.Generators.Helpers
 {
@@ -267,6 +268,78 @@ namespace DeveMazeGeneratorCore.Generators.Helpers
             }
             _x = x; _y = y; _z = z; _w = w;
         }
+
+        #endregion
+
+        #region Public Methods [Struct view]
+
+        /// <summary>
+        /// Runs an operation with the state of this random in a struct, so it can stay in CPU registers.
+        /// </summary>
+        public void Accept<TOperation>(ref TOperation operation) where TOperation : struct, IRandomOperation
+        {
+            if (GetType() == typeof(XorShiftRandom))
+            {
+                operation.Execute(new View(this));
+            }
+            else
+            {
+                //A subclass can have its own Next, which has to be respected
+                operation.Execute(new InterfaceRandomView(this));
+            }
+        }
+
+        private struct View : IRandomView
+        {
+            private readonly XorShiftRandom _source;
+            private State _state;
+
+            public View(XorShiftRandom source)
+            {
+                _source = source;
+                _state = new State() { X = source._x, Y = source._y, Z = source._z, W = source._w };
+            }
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            public int Next(int maxValue)
+            {
+                if (maxValue < 0)
+                {
+                    ThrowUpperBoundTooLow(maxValue);
+                }
+
+                uint t = _state.X ^ _state.X << 11;
+                _state.X = _state.Y; _state.Y = _state.Z; _state.Z = _state.W;
+                _state.W = _state.W ^ _state.W >> 19 ^ t ^ t >> 8;
+
+                if (maxValue > MaxExactUpperBound)
+                {
+                    return (int)(REAL_UNIT_UINT * _state.W * maxValue);
+                }
+                return (int)((ulong)_state.W * (uint)maxValue >> 32);
+            }
+
+            public void Finish()
+            {
+                _source._x = _state.X;
+                _source._y = _state.Y;
+                _source._z = _state.Z;
+                _source._w = _state.W;
+            }
+
+            private struct State
+            {
+                public uint X, Y, Z, W;
+            }
+        }
+
+        private static void ThrowUpperBoundTooLow(int upperBound)
+        {
+            throw new ArgumentOutOfRangeException("upperBound", upperBound, "upperBound must be >=0");
+        }
+
+        // Up to here a 32 bit value times upperBound fits in a double without rounding, so the integer version in View gives exactly the same result as Next(int).
+        private const int MaxExactUpperBound = 1 << 21;
 
         #endregion
 

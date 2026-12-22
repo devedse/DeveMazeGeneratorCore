@@ -31,6 +31,7 @@
     <Compile Include="..\DeveMazeGeneratorCore\Generators\AlgorithmKruskal.cs" Link="Generators\AlgorithmKruskal.cs" />
     <Compile Include="..\DeveMazeGeneratorCore\Generators\IAlgorithm.cs" Link="Generators\IAlgorithm.cs" />
     <Compile Include="..\DeveMazeGeneratorCore\Generators\Helpers\IRandom.cs" Link="Generators\Helpers\IRandom.cs" />
+    <Compile Include="..\DeveMazeGeneratorCore\Generators\Helpers\IRandomView.cs" Link="Generators\Helpers\IRandomView.cs" />
     <Compile Include="..\DeveMazeGeneratorCore\Generators\Helpers\NetRandom.cs" Link="Generators\Helpers\NetRandom.cs" />
     <Compile Include="..\DeveMazeGeneratorCore\Generators\Helpers\XorShiftRandom.cs" Link="Generators\Helpers\XorShiftRandom.cs" />
     <Compile Include="..\DeveMazeGeneratorCore\Generators\SpeedOptimization\IMazeDirGeneric.cs" Link="Generators\SpeedOptimization\IMazeDirGeneric.cs" />
@@ -55,6 +56,7 @@
     <Compile Include="..\DeveMazeGeneratorCore\InnerMaps\CachedInnerMap2.cs" Link="InnerMaps\CachedInnerMap2.cs" />
     <Compile Include="..\DeveMazeGeneratorCore\InnerMaps\ForwardingInnerMap.cs" Link="InnerMaps\ForwardingInnerMap.cs" />
     <Compile Include="..\DeveMazeGeneratorCore\InnerMaps\IMapPart.cs" Link="InnerMaps\IMapPart.cs" />
+    <Compile Include="..\DeveMazeGeneratorCore\InnerMaps\IInnerMapView.cs" Link="InnerMaps\IInnerMapView.cs" />
     <Compile Include="..\DeveMazeGeneratorCore\InnerMaps\InnerMap.cs" Link="InnerMaps\InnerMap.cs" />
     <Compile Include="..\DeveMazeGeneratorCore\InnerMaps\InnerMapWithPath.cs" Link="InnerMaps\InnerMapWithPath.cs" />
     <Compile Include="..\DeveMazeGeneratorCore\InnerMaps\UndefinedInnerMap.cs" Link="InnerMaps\UndefinedInnerMap.cs" />

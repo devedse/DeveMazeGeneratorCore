@@ -53,5 +53,41 @@ namespace DeveMazeGeneratorCore.InnerMaps
                 _innerData[x][y] = value;
             }
         }
+
+        public override void Accept<TOperation>(ref TOperation operation)
+        {
+            if (GetType() == typeof(BoolInnerMap))
+            {
+                operation.Execute(new View(_innerData, Width, Height));
+            }
+            else
+            {
+                //A subclass can have its own indexer, which has to be respected
+                base.Accept(ref operation);
+            }
+        }
+
+        private readonly struct View : IInnerMapView
+        {
+            private readonly bool[][] _innerData;
+
+            public int Width { get; }
+            public int Height { get; }
+
+            public View(bool[][] innerData, int width, int height)
+            {
+                _innerData = innerData;
+                Width = width;
+                Height = height;
+            }
+
+            public bool this[int x, int y]
+            {
+                [MethodImpl(MethodImplOptions.AggressiveInlining)]
+                get => _innerData[x][y];
+                [MethodImpl(MethodImplOptions.AggressiveInlining)]
+                set => _innerData[x][y] = value;
+            }
+        }
     }
 }

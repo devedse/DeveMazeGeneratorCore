@@ -200,5 +200,33 @@ namespace DeveMazeGeneratorCore.InnerMaps
 
         //abstract must be overidden
         public abstract bool this[int x, int y] { get; set; }
+
+        /// <summary>
+        /// Runs an operation on this map. This is one virtual call for the whole operation instead of one for every cell.
+        /// Overriding this is optional: a map that doesn't still works, but goes through the indexer for every cell.
+        /// </summary>
+        public virtual void Accept<TOperation>(ref TOperation operation) where TOperation : struct, IInnerMapOperation
+        {
+            operation.Execute(new IndexerView(this));
+        }
+
+        private readonly struct IndexerView : IInnerMapView
+        {
+            private readonly InnerMap _map;
+
+            public IndexerView(InnerMap map)
+            {
+                _map = map;
+            }
+
+            public int Width => _map.Width;
+            public int Height => _map.Height;
+
+            public bool this[int x, int y]
+            {
+                get => _map[x, y];
+                set => _map[x, y] = value;
+            }
+        }
     }
 }

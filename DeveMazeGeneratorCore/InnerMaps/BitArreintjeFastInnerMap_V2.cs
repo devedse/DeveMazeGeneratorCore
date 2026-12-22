@@ -70,5 +70,57 @@ namespace DeveMazeGeneratorCore.InnerMaps
         {
             throw new IndexOutOfRangeException($"Cell ({x}, {y}) is outside of this map of {Width}x{Height}.");
         }
+
+        public override void Accept<TOperation>(ref TOperation operation)
+        {
+            if (GetType() == typeof(BitArreintjeFastInnerMap_V2))
+            {
+                operation.Execute(new View(_innerData, _longsPerColumn, Width, Height));
+            }
+            else
+            {
+                //A subclass can have its own indexer, which has to be respected
+                base.Accept(ref operation);
+            }
+        }
+
+        //For speed this one does not check y, so an operation has to stay inside of the map
+        private readonly struct View : IInnerMapView
+        {
+            private readonly long[] _innerData;
+            private readonly int _longsPerColumn;
+
+            public int Width { get; }
+            public int Height { get; }
+
+            public View(long[] innerData, int longsPerColumn, int width, int height)
+            {
+                _innerData = innerData;
+                _longsPerColumn = longsPerColumn;
+                Width = width;
+                Height = height;
+            }
+
+            public bool this[int x, int y]
+            {
+                [MethodImpl(MethodImplOptions.AggressiveInlining)]
+                get
+                {
+                    return (_innerData[x * _longsPerColumn + (y >> 6)] >> y & 1L) != 0;
+                }
+                [MethodImpl(MethodImplOptions.AggressiveInlining)]
+                set
+                {
+                    if (value)
+                    {
+                        _innerData[x * _longsPerColumn + (y >> 6)] |= 1L << y;
+                    }
+                    else
+                    {
+                        _innerData[x * _longsPerColumn + (y >> 6)] &= ~(1L << y);
+                    }
+                }
+            }
+        }
     }
 }

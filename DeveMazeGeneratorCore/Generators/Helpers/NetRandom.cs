@@ -212,5 +212,35 @@ namespace DeveMazeGeneratorCore.Generators.Helpers
                 buffer[i] = (byte)(InternalSample() % (byte.MaxValue + 1));
             }
         }
+
+        public void Accept<TOperation>(ref TOperation operation) where TOperation : struct, IRandomOperation
+        {
+            if (GetType() == typeof(NetRandom))
+            {
+                operation.Execute(new View(this));
+            }
+            else
+            {
+                //A subclass can have its own Next, which has to be respected
+                operation.Execute(new InterfaceRandomView(this));
+            }
+        }
+
+        private readonly struct View : IRandomView
+        {
+            private readonly NetRandom _random;
+
+            public View(NetRandom random)
+            {
+                _random = random;
+            }
+
+            //Direct call instead of an interface call, the state stays in the NetRandom itself
+            public int Next(int maxValue) => _random.Next(maxValue);
+
+            public void Finish()
+            {
+            }
+        }
     }
 }

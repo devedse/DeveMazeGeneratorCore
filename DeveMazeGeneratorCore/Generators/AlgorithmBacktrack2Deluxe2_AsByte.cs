@@ -18,10 +18,53 @@ namespace DeveMazeGeneratorCore.Generators
             var innerMap = mapFactory.Create(width, height);
             var random = randomFactory.Create(seed);
 
-            return GoGenerateInternal(innerMap, random, pixelChangedCallback);
+            //M is a class, so generic code that uses it is shared between all map types and has to do a virtual call for every cell.
+            //Structs do get their own version. So the map and the random both pass a struct to the code below, which is then compiled for exactly that combination.
+            var operation = new MapOperation<TAction>(random, pixelChangedCallback);
+            innerMap.Accept(ref operation);
+
+            return new Maze(innerMap);
         }
 
-        private Maze GoGenerateInternal<M, TAction>(M map, IRandom random, TAction pixelChangedCallback) where M : InnerMap where TAction : struct, IProgressAction
+        private readonly struct MapOperation<TAction> : IInnerMapOperation where TAction : struct, IProgressAction
+        {
+            private readonly IRandom _random;
+            private readonly TAction _pixelChangedCallback;
+
+            public MapOperation(IRandom random, TAction pixelChangedCallback)
+            {
+                _random = random;
+                _pixelChangedCallback = pixelChangedCallback;
+            }
+
+            public void Execute<TMap>(TMap map) where TMap : struct, IInnerMapView
+            {
+                var operation = new RandomOperation<TMap, TAction>(map, _pixelChangedCallback);
+                _random.Accept(ref operation);
+            }
+        }
+
+        private readonly struct RandomOperation<TMap, TAction> : IRandomOperation where TMap : struct, IInnerMapView where TAction : struct, IProgressAction
+        {
+            private readonly TMap _map;
+            private readonly TAction _pixelChangedCallback;
+
+            public RandomOperation(TMap map, TAction pixelChangedCallback)
+            {
+                _map = map;
+                _pixelChangedCallback = pixelChangedCallback;
+            }
+
+            public void Execute<TRandom>(TRandom random) where TRandom : struct, IRandomView
+            {
+                GoGenerateInternal(_map, random, _pixelChangedCallback);
+            }
+        }
+
+        private static void GoGenerateInternal<TMap, TRandom, TAction>(TMap map, TRandom random, TAction pixelChangedCallback)
+            where TMap : struct, IInnerMapView
+            where TRandom : struct, IRandomView
+            where TAction : struct, IProgressAction
         {
             long totSteps = (map.Width - 1L) / 2L * ((map.Height - 1L) / 2L);
             long currentStep = 1;
@@ -91,8 +134,7 @@ namespace DeveMazeGeneratorCore.Generators
                 }
             }
 
-
-            return new Maze(map);
+            random.Finish();
         }
     }
 }
