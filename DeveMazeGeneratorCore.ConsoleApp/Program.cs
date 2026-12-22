@@ -159,7 +159,7 @@ namespace DeveMazeGeneratorCore.ConsoleApp
             {
                 var w = Stopwatch.StartNew();
 
-                var innerMapFactory = new InnerMapFactory<BitArreintjeFastInnerMap>();
+                var innerMapFactory = new InnerMapFactory<BitArreintjeFastInnerMap_V2>();
                 var randomFactory = new RandomFactory<XorShiftRandom>();
 
                 var actionThing = new NoAction();
@@ -223,7 +223,7 @@ namespace DeveMazeGeneratorCore.ConsoleApp
 
                 var w = Stopwatch.StartNew();
 
-                var innerMapFactory = new InnerMapFactory<BitArreintjeFastInnerMap>();
+                var innerMapFactory = new InnerMapFactory<BitArreintjeFastInnerMap_V2>();
                 var randomFactory = new RandomFactory<XorShiftRandom>();
 
                 var actionThing = new NoAction();

@@ -12,6 +12,7 @@ namespace DeveMazeGeneratorCore.Factories
         {
             var typeSwitcher = new TypeSwitch<InnerMap>()
               .Case(() => new BitArreintjeFastInnerMap(desiredWidth, desiredHeight))
+              .Case(() => new BitArreintjeFastInnerMap_V2(desiredWidth, desiredHeight))
               .Case(() => new BitArreintjeFastChunkedInnerMap(desiredWidth, desiredHeight))
               .Case(() => new BitArreintjeFastHilbertInnerMap(desiredWidth, desiredHeight))
               .Case(() => new BoolInnerMap(desiredWidth, desiredHeight));

@@ -49,6 +49,7 @@
     <Compile Include="..\DeveMazeGeneratorCore\InnerMaps\BitArreintjeFastChunkedInnerMap.cs" Link="InnerMaps\BitArreintjeFastChunkedInnerMap.cs" />
     <Compile Include="..\DeveMazeGeneratorCore\InnerMaps\BitArreintjeFastHilbertInnerMap.cs" Link="InnerMaps\BitArreintjeFastHilbertInnerMap.cs" />
     <Compile Include="..\DeveMazeGeneratorCore\InnerMaps\BitArreintjeFastInnerMap.cs" Link="InnerMaps\BitArreintjeFastInnerMap.cs" />
+    <Compile Include="..\DeveMazeGeneratorCore\InnerMaps\BitArreintjeFastInnerMap_V2.cs" Link="InnerMaps\BitArreintjeFastInnerMap_V2.cs" />
     <Compile Include="..\DeveMazeGeneratorCore\InnerMaps\BoolInnerMap.cs" Link="InnerMaps\BoolInnerMap.cs" />
     <Compile Include="..\DeveMazeGeneratorCore\InnerMaps\CachedInnerMap.cs" Link="InnerMaps\CachedInnerMap.cs" />
     <Compile Include="..\DeveMazeGeneratorCore\InnerMaps\CachedInnerMap2.cs" Link="InnerMaps\CachedInnerMap2.cs" />
